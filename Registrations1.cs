@@ -5,6 +5,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -22,7 +23,17 @@ namespace Hotel
             InitializeComponent();
             _clientId = clientId;
         }
-
+        private string HashPassword(string password)
+        {
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
+                StringBuilder builder = new StringBuilder();
+                foreach (byte b in bytes)
+                    builder.Append(b.ToString("x2"));
+                return builder.ToString();
+            }
+        }
         private void button1_Click(object sender, EventArgs e)
         {
             string Phonenumber = phonenumber.Text;
@@ -59,6 +70,7 @@ namespace Hotel
                 MessageBox.Show("Необходимо принять согласие на обработку персональных данных", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
+            string hashedPassword = HashPassword(Passwordregistr1);
             using (SqlConnection connection1 = new SqlConnection(connectionString1)) //cохранение логина и пароля в базе "Данные_входа"
             {
                 connection1.Open();
@@ -73,7 +85,7 @@ namespace Hotel
                 SqlCommand insertLoginCmd = new SqlCommand("INSERT INTO dbo.Вход_клиенты (ID_клиента_вход, Логин, Пароль, Роль) VALUES (@id, @login, @password, @role)", connection1);
                 insertLoginCmd.Parameters.AddWithValue("@id", _clientId);
                 insertLoginCmd.Parameters.AddWithValue("@login", Loginregistr);
-                insertLoginCmd.Parameters.AddWithValue("@password", Passwordregistr);
+                insertLoginCmd.Parameters.AddWithValue("@password", hashedPassword);
                 insertLoginCmd.Parameters.AddWithValue("@role", "Клиент");
                 insertLoginCmd.ExecuteNonQuery();
             }
